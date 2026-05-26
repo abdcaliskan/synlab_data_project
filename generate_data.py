@@ -3,10 +3,10 @@ import numpy as np
 from datetime import timedelta, datetime
 import random
 
-# Parametreler
+# Parameters
 num_records = 5000
 regions = ['Munich', 'Stuttgart', 'Berlin', 'Hamburg', 'Frankfurt']
-test_types = {'Blood_Count': 24, 'PCR_COVID': 12, 'Toxicology': 48, 'Biopsy': 72} # SLA Hedefleri (Saat)
+test_types = {'Blood_Count': 24, 'PCR_COVID': 12, 'Toxicology': 48, 'Biopsy': 72} # SLA Targets (Hours)
 
 data = []
 start_date = datetime(2026, 1, 1)
@@ -17,11 +17,11 @@ for i in range(num_records):
     t_type = random.choice(list(test_types.keys()))
     sla_target = test_types[t_type]
     
-    # Gerçekçi tarihler üret
+    # Generate realistic dates
     received_time = start_date + timedelta(days=random.randint(0, 140), hours=random.randint(8, 18))
     
-    # Bazı testleri bilerek geciktir (SLA İhlali yaratmak için)
-    is_delayed = random.random() < 0.15 # %15 ihtimalle gecikme
+    # Deliberately delay some tests to create SLA breaches
+    is_delayed = random.random() < 0.15 # 15% probability of delay
     if is_delayed:
         processing_hours = sla_target + random.randint(2, 24)
     else:
@@ -35,4 +35,4 @@ for i in range(num_records):
 
 df = pd.DataFrame(data, columns=['Test_ID', 'Region', 'Test_Type', 'Received_Time', 'Completed_Time', 'SLA_Target_Hours'])
 df.to_csv('synlab_mock_data.csv', index=False)
-print("Veri seti oluşturuldu! (synlab_mock_data.csv)")
+print("Dataset created successfully! (synlab_mock_data.csv)")

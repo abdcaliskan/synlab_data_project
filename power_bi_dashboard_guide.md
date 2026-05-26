@@ -1,56 +1,54 @@
-# Synlab SLA Dashboard: Power BI Tasarım Rehberi
+# Synlab SLA Dashboard: Power BI Design Guide
 
-Bu rehber, ürettiğimiz `synlab_mock_data.csv` verisini SQL modeliyle veya direkt olarak Power BI'a aktardıktan sonra, profesyonel bir **SLA & Turnaround Time (TAT) Analiz Paneli** oluşturmanız için adım adım görselleştirme planını ve DAX formüllerini içerir.
+This guide provides a step-by-step visualization plan and DAX formulas for creating a professional **SLA & Turnaround Time (TAT) Analytics Dashboard** in Power BI using the `synlab_mock_data.csv` dataset.
 
 ---
 
-## 1. Veri Bağlantısı Seçenekleri & Eksik Sütunların Tanımlanması
+## 1. Data Connection Options & Missing Columns Definition
 
-Bizim ham veri setimizde (`synlab_mock_data.csv`) `Actual_TAT_Hours`, `Delay_Hours` ve `SLA_Status` sütunları henüz hesaplanmamıştır. Bu sütunları Power BI'a kazandırmak için **iki seçeneğiniz var**:
+In our raw dataset (`synlab_mock_data.csv`), the columns `Actual_TAT_Hours`, `Delay_Hours`, and `SLA_Status` are not pre-calculated. You have **two options** to add these columns to Power BI:
 
-### Seçenek A: Veriyi SQL Üzerinden Çekmek (Önerilen - SQL Bilginizi Gösterir)
-İlanda yer alan "SQL concepts" beklentisini karşılamak için en ideal senaryodur:
-1. `synlab_mock_data.csv` dosyasını bir SQL veri tabanına (PostgreSQL, SQL Server, SQLite vb.) yükleyin.
-2. Yazdığımız `model_data.sql` sorgusunu bir **View** olarak kaydedin.
-3. Power BI'da "Get Data -> SQL Server" seçeneğiyle bu oluşturduğunuz SQL View'u bağlayın. Bu sayede tüm sütunlar otomatik olarak Power BI'a hesaplanmış halde gelecektir.
+### Option A: Loading Data via SQL (Recommended - Showcases SQL Skills)
+This is the ideal scenario to demonstrate SQL and Data Warehousing concepts:
+1. Load `synlab_mock_data.csv` into your SQL database (e.g., PostgreSQL, SQL Server, SQLite).
+2. Save our `model_data.sql` query as a **View** in your database.
+3. In Power BI, connect via "Get Data -> SQL Server" to this View. All calculated columns will load automatically.
 
-### Seçenek B: CSV Dosyasını Doğrudan Power BI'a Bağlamak (DAX ile Modelleme)
-Eğer araya bir SQL Server koymadan doğrudan CSV dosyasını Power BI'a yüklemek isterseniz, eksik olan 3 sütunu **DAX Calculated Columns (Hesaplanan Sütunlar)** yardımıyla saniyeler içinde oluşturabilirsiniz:
+### Option B: Connecting the CSV Directly to Power BI (DAX Modeling)
+If you prefer to load the CSV directly into Power BI without a database, you can create the missing columns as **DAX Calculated Columns**:
 
-1.  **Actual_TAT_Hours (Gerçekleşen TAT Süresi):**
-    Power BI'da veri tablosunun üzerindeyken *New Column* (Yeni Sütun) deyin ve şu formülü yapıştırın:
+1.  **Actual_TAT_Hours:**
+    Right-click the table, select *New Column*, and use the following formula:
     ```dax
     Actual_TAT_Hours = DATEDIFF(LabData[Received_Time], LabData[Completed_Time], HOUR)
     ```
 
-2.  **SLA_Status (SLA İhlal Durumu):**
-    Yine *New Column* deyin:
+2.  **SLA_Status:**
+    Select *New Column* again:
     ```dax
     SLA_Status = IF(LabData[Actual_TAT_Hours] > LabData[SLA_Target_Hours], "Breached", "Met")
     ```
 
-3.  **Delay_Hours (Gecikme Süresi - Saat):**
-    Son olarak *New Column* deyin:
+3.  **Delay_Hours:**
+    Select *New Column* again:
     ```dax
     Delay_Hours = IF(LabData[Actual_TAT_Hours] > LabData[SLA_Target_Hours], LabData[Actual_TAT_Hours] - LabData[SLA_Target_Hours], 0)
     ```
 
-Bu sütunları tanımladıktan sonra aşağıdaki DAX metriklerine (Measures) ve grafik tasarımına geçebilirsiniz.
+Once these columns are defined, proceed to create the DAX measures and design the visuals below.
 
 ---
 
-## 2. Veri Hazırlığı ve DAX Metrikleri (Data Modeling)
+## 2. DAX Measures (Data Modeling)
 
-Görselleri oluşturmadan önce, Power BI raporunuzda kullanacağınız temel DAX metriklerini (Measures) oluşturun. Bu metrikler raporun dinamik ve hızlı çalışmasını sağlayacaktır.
+Create the following measures to summarize the overall operational metrics:
 
-### Temel DAX Formülleri:
-
-*   **Toplam Test Sayısı:**
+*   **Total Tests:**
     ```dax
     Total_Tests = COUNT(LabData[Test_ID])
     ```
 
-*   **SLA Compliance Rate (SLA Karşılama Oranı %):**
+*   **SLA Compliance Rate (%):**
     ```dax
     SLA_Compliance_Rate = 
     DIVIDE(
@@ -60,24 +58,24 @@ Görselleri oluşturmadan önce, Power BI raporunuzda kullanacağınız temel DA
     )
     ```
 
-*   **Ortalama Turnaround Time (TAT - Geri Dönüş Süresi):**
+*   **Average Turnaround Time (TAT) in Hours:**
     ```dax
     Average_Actual_TAT = AVERAGE(LabData[Actual_TAT_Hours])
     ```
 
-*   **Toplam Gecikme Süresi (Saat):**
+*   **Total Delay Hours:**
     ```dax
     Total_Delay_Hours = SUM(LabData[Delay_Hours])
     ```
 
 ---
 
-## 3. Sayfa Düzeni ve Görseller (Step-by-Step Dashboard Layout)
+## 3. Step-by-Step Dashboard Layout
 
-Dashboard'unuzu 3 ana bölüme ayıracağız:
-1. **Üst Kısım (KPI Kartları):** Genel operasyonel durum.
-2. **Orta Kısım (Analitik Grafikler):** SLA durumunu etkileyen ana faktörler (Zaman, Bölge, Test Türü).
-3. **Alt Kısım (Detay Tablosu):** Hızlı aksiyon alınabilecek operasyonel detaylar.
+We will structure the dashboard into three main sections:
+1. **Top Section (KPI Cards):** Executive summary of operations.
+2. **Middle Section (Analytical Charts):** Main drivers affecting SLA (Time, Region, Test Type).
+3. **Bottom Section (Operations Table):** Detailed test logs for actionable follow-up.
 
 ```mermaid
 graph TD
@@ -100,93 +98,87 @@ graph TD
 
 ---
 
-### Adım 1: KPI Kartları (Card Visuals - Üst Panel)
-Ekranın en üstüne yan yana 4 adet kart ekleyin.
+### Step 1: KPI Cards (Top Panel)
+Add 4 card visuals side-by-side at the top.
 
-1.  **Kart - Toplam İşlenen Test:**
-    *   **Görsel:** `Card` (Kart) veya `New Card` (Yeni Kart)
-    *   **Alan (Field):** `[Total_Tests]`
-    *   **Tasarım:** Siyah/koyu gri etiket, sade tasarım.
+1.  **Total Tests Processed:**
+    *   **Visual:** `Card` or `New Card`
+    *   **Field:** `[Total_Tests]`
 
-2.  **Kart - SLA Compliance % (En Kritik KPI):**
-    *   **Görsel:** `Card` veya `New Card`
-    *   **Alan:** `[SLA_Compliance_Rate]` (Yüzde formatında olmalı: `%`)
-    *   **Tasarım:** Eğer oran `%85`'in altındaysa kırmızı, üzerindeyse yeşil olacak şekilde **Koşullu Biçimlendirme (Conditional Formatting)** ekleyin.
+2.  **SLA Compliance % (Critical KPI):**
+    *   **Visual:** `Card` or `New Card`
+    *   **Field:** `[SLA_Compliance_Rate]` (Format as `%`)
+    *   **Design:** Apply **Conditional Formatting** to change color to Red if < 85%, and Green if >= 85%.
 
-3.  **Kart - Ortalama TAT:**
-    *   **Görsel:** `Card`
-    *   **Alan:** `[Average_Actual_TAT]` (Ondalık sayı: e.g., `28.5 Hours`)
+3.  **Average TAT:**
+    *   **Visual:** `Card`
+    *   **Field:** `[Average_Actual_TAT]` (e.g., `31.98 Hours`)
 
-4.  **Kart - Toplam Gecikme:**
-    *   **Görsel:** `Card`
-    *   **Alan:** `[Total_Delay_Hours]` (e.g., `4,210 Hours`)
-
----
-
-### Adım 2: Operasyonel SLA Dağılımı (Donut Chart - Sol Orta)
-SLA durumunun genel oranını görmek için.
-
-*   **Görsel:** `Donut Chart` (Halka Grafik)
-*   **Legend (Açıklama):** `SLA_Status` (`Met` ve `Breached`)
-*   **Values (Değerler):** `[Total_Tests]`
-*   **Renk Paleti:**
-    *   `Met` (Süreçte gecikme yok): **Zümrüt Yeşili** (`#10B981`)
-    *   `Breached` (SLA İhlal edilmiş): **Canlı Kırmızı** (`#EF4444`)
-*   **Yorum:** Yönetime SLA ihlal oranının (bizim verimizde yaklaşık `%15`) genel resmini gösterir.
+4.  **Total Delay:**
+    *   **Visual:** `Card`
+    *   **Field:** `[Total_Delay_Hours]` (e.g., `9,299 Hours`)
 
 ---
 
-### Adım 3: Test Türlerine Göre TAT vs SLA Hedefi (Clustered Bar Chart - Orta)
-Hangi test türlerinin SLA sınırına yaklaştığını veya aştığını tespit etmek için.
+### Step 2: SLA Status Breakdown (Donut Chart - Middle Left)
+To show the overall ratio of met vs breached SLAs.
 
-*   **Görsel:** `Clustered Bar Chart` (Yığılmış Çubuk Grafik) veya `Line and Clustered Column Chart`
-*   **Y-Axis (Y Ekseni):** `Test_Type` (`Blood_Count`, `PCR_COVID`, `Toxicology`, `Biopsy`)
-*   **X-Axis (X Ekseni):** `[Average_Actual_TAT]` ve `SLA_Target_Hours` (Ortalama veya Maksimum)
-*   **Tasarım:** Çubukların birini koyu mavi (Gerçekleşen TAT), diğerini ise referans olması için açık gri/kesikli çizgi yapın (SLA Hedefi).
-*   **Yorum:** Hangi test türünde gecikme yaşandığını anında gösterir (örneğin, 72 saatlik `Biopsy` mi yoksa 12 saatlik `PCR_COVID` mi operasyonu tıkıyor?).
-
----
-
-### Adım 4: Zamana Göre SLA Compliance Trendi (Line Chart - Sağ Orta)
-SLA performansının zaman içindeki değişimini izlemek için.
-
-*   **Görsel:** `Line Chart` (Çizgi Grafik)
-*   **X-Axis (X Ekseni):** `Received_Time` (Yıl -> Ay -> Gün hiyerarşisi, Ay bazında kırılım yapın)
-*   **Y-Axis (Y Ekseni):** `[SLA_Compliance_Rate]`
-*   **Tasarım:** Çizgi rengini şık bir mavi (`#3B82F6`) yapın ve veri noktalarını (Markers) aktif hale getirin.
-*   **Yorum:** Operasyon kalitesinin aylara göre iyileşip iyileşmediğini trend çizgisiyle gösterir.
+*   **Visual:** `Donut Chart`
+*   **Legend:** `SLA_Status` (`Met` and `Breached`)
+*   **Values:** `[Total_Tests]`
+*   **Color Palette:**
+    *   `Met`: **Emerald Green** (`#10B981`)
+    *   `Breached`: **Bright Red** (`#EF4444`)
 
 ---
 
-### Adım 5: Bölgelere Göre SLA İhlalleri (Clustered Column Chart - Sağ Orta / Alt)
-Hangi laboratuvar şubesinin/bölgesinin alarm verdiğini görmek için.
+### Step 3: TAT vs SLA Target by Test Type (Clustered Bar Chart - Middle Center)
+To identify which test types are closest to breaching or have breached targets.
 
-*   **Görsel:** `Clustered Column Chart` (Sütun Grafik)
-*   **X-Axis:** `Region` (`Munich`, `Berlin`, `Stuttgart`, vb.)
+*   **Visual:** `Clustered Bar Chart`
+*   **Y-Axis:** `Test_Type` (`Blood_Count`, `PCR_COVID`, `Toxicology`, `Biopsy`)
+*   **X-Axis:** `[Average_Actual_TAT]` and `Average of SLA_Target_Hours`
+*   **Design:** Set one bar to Dark Blue (Actual TAT) and the other to Light Blue/Grey (SLA Target).
+
+---
+
+### Step 4: SLA Compliance Trend Over Time (Line Chart - Middle Right)
+To track performance improvement or degradation over months.
+
+*   **Visual:** `Line Chart`
+*   **X-Axis:** `Received_Time` (Drill down to Month level)
 *   **Y-Axis:** `[SLA_Compliance_Rate]`
-*   **Tasarım:** Sütunları uyumlu tek bir renkte tutun. Düşük performans gösteren bölgeyi koşullu biçimlendirme ile vurgulayabilirsiniz.
-*   **Yorum:** Munich ve Frankfurt gibi farklı lokasyonların başarı oranını kıyaslar.
+*   **Design:** Enable data markers and set the line color to Blue (`#3B82F6`).
 
 ---
 
-### Adım 6: Aksiyon Alınabilir Detay Tablosu (Table - Raporun Altı)
-İhlal edilen testleri inceleyip operasyon ekibine bildirmek için.
+### Step 5: SLA Compliance by Region (Clustered Column Chart)
+To compare regional lab performance.
 
-*   **Görsel:** `Table` (Tablo)
-*   **Sütunlar:** `Test_ID`, `Region`, `Test_Type`, `Received_Time`, `Completed_Time`, `Actual_TAT_Hours`, `SLA_Status`, `Delay_Hours`
-*   **Koşullu Biçimlendirme (Conditional Formatting):**
-    *   `SLA_Status` sütununa gidin. "Background color" (Arka plan rengi) kurallarını açın.
-    *   Eğer değer `Breached` ise arka planı yumuşak bir kırmızı (`#FEE2E2`), yazı rengini koyu kırmızı (`#991B1B`) yapın.
-    *   Eğer değer `Met` ise arka planı yumuşak bir yeşil (`#D1FAE5`) yapın.
+*   **Visual:** `Clustered Column Chart`
+*   **X-Axis:** `Region` (`Munich`, `Berlin`, `Stuttgart`, etc.)
+*   **Y-Axis:** `[SLA_Compliance_Rate]`
 
 ---
 
-## 4. Premium Tasarım ve Estetik Önerileri (UX/UI Best Practices)
+### Step 6: Operational Detail Table (Table - Bottom)
+Allows operations teams to drill down and inspect individual breached tests.
 
-Görsel olarak "Wow" etkisi yaratmak için şu kurallara dikkat edin:
+*   **Visual:** `Table`
+*   **Columns:** `Test_ID`, `Region`, `Test_Type`, `Received_Time` (raw date format), `Completed_Time` (raw date format), `Actual_TAT_Hours`, `SLA_Status`, `Delay_Hours`
+*   **Conditional Formatting:**
+    *   Apply a rules-based background color to `SLA_Status`.
+    *   If value is `Breached`, set background to Light Red (`#FEE2E2`) and text to Dark Red (`#991B1B`).
+    *   If value is `Met`, set background to Light Green (`#D1FAE5`).
 
-1.  **Yazı Tipleri:** Varsayılan yazı tipleri yerine **Segoe UI Bold** (başlıklar için) ve **Segoe UI Semibold** (değerler için) tercih edin.
-2.  **Kenarlıklar ve Gölgeler:** Rapor kartlarına ve grafiklere hafif yuvarlatılmış köşeler (`Border Radius: 8-10px`) ve çok hafif bir gölge (`Shadow: Outer, Bottom-Right, Light Grey`) ekleyin.
-3.  **Dilimleyiciler (Slicers):** Sayfanın soluna veya üstüne iki adet filtre/dilimleyici ekleyin:
-    *   `Region` (Bölge Seçimi - Dropdown formatında)
-    *   `Test_Type` (Test Türü Seçimi - Tile/Düğme formatında)
+---
+
+## 4. UX/UI Best Practices
+
+To make the dashboard look premium and polished:
+
+1.  **Typography:** Replace default fonts with **Segoe UI Bold** for headers and **Segoe UI Semibold** for metrics and values.
+2.  **Borders & Shadows:** Apply a border radius (`8-10px`) and a very light grey drop shadow to all visualization cards.
+3.  **Slicers (Filters):** Add two dropdown slicers at the top right:
+    *   `Region` (Dropdown format)
+    *   `Test_Type` (Tile/Button format)
